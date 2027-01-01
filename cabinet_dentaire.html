@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tableau de bord de démonstration pour la gestion d'un cabinet dentaire.">
+  <title>Gestion du cabinet dentaire</title>
+  <script>
+    if (sessionStorage.getItem('cabinet-demo-session') !== '1') {
+      window.location.replace('connexion.html');
+    }
+  </script>
+  <style>
+    :root { --accent: #1d6ef5; --line: #e5e7eb; --muted: #6b7280; --bg: #f6f7f9; font-family: Inter, "Segoe UI", Arial, sans-serif; color: #1f2937; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); font-size: 13px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .layout { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
+    aside { padding: 18px 12px; background: #fff; border-right: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px; }
+    .brand-icon { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 10px; color: white; background: var(--accent); font-size: 19px; }
+    .brand strong, .brand small { display: block; }
+    .brand strong { font-size: 13px; }
+    .brand small { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .nav-label { padding: 12px 10px 6px; color: #9ca3af; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+    nav button { display: flex; width: 100%; align-items: center; gap: 10px; margin: 2px 0; padding: 10px; border: 0; border-radius: 8px; background: transparent; color: #374151; text-align: left; }
+    nav button:hover { background: #f3f5f9; }
+    nav button.active { background: var(--accent); color: white; }
+    .nav-icon { width: 20px; text-align: center; }
+    .side-bottom { margin-top: 24px; padding: 12px 9px; border-radius: 9px; background: #f3f5f9; }
+    .side-bottom strong, .side-bottom small { display: block; }
+    .side-bottom small { margin-top: 3px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .site-link { display: block; margin: 12px 9px; color: var(--accent); text-decoration: none; }
+    .main-column { min-width: 0; }
+    header { position: sticky; top: 0; z-index: 2; display: flex; min-height: 64px; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; border-bottom: 1px solid var(--line); background: #fff; }
+    header strong { font-size: 14px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .search { width: min(30vw, 320px); height: 36px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 9px; }
+    .btn { min-height: 34px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #374151; }
+    .btn:hover { background: #f8fafc; }
+    .btn.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+    .btn.danger { border-color: #fecaca; color: #b91c1c; }
+    main { padding: 22px 24px 36px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .eyebrow { color: var(--muted); font-size: 11px; }
+    h1 { margin: 4px 0 6px; font-size: 22px; }
+    .page-head p { margin: 0; color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .stat, .panel { border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .stat { min-height: 104px; padding: 14px; }
+    .stat-label { color: var(--muted); font-size: 11px; }
+    .stat-number { margin-top: 14px; font-family: Georgia, serif; font-size: 25px; }
+    .panel { padding: 16px; }
+    .panel + .panel { margin-top: 14px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 14px; }
+    .panel-head p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 9px 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 10px; font-weight: 600; white-space: nowrap; }
+    td { padding: 11px 10px; border-bottom: 1px solid #f1f2f5; vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    .badge { display: inline-block; padding: 4px 9px; border-radius: 99px; background: #dcfce7; color: #15803d; font-size: 10px; white-space: nowrap; }
+    .badge.wait { background: #fef3c7; color: #b45309; }
+    .badge.info { background: #eef2ff; color: #3730a3; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 6px; }
+    .field label { color: #374151; font-size: 11px; font-weight: 600; }
+    .field input, .field select { min-width: 0; height: 38px; padding: 0 10px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; }
+    .field.full { grid-column: 1 / -1; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .note { margin: 0 0 16px; padding: 11px 13px; border: 1px solid #fed7aa; border-radius: 9px; background: #fff7ed; color: #9a3412; font-size: 11px; line-height: 1.5; }
+    .notice-success { min-height: 17px; margin: 10px 0 0; color: #15803d; font-size: 11px; }
+    .empty { padding: 20px; color: var(--muted); text-align: center; }
+    .status-select { padding: 5px 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 190px minmax(0, 1fr); }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      header { padding-inline: 16px; }
+      main { padding: 18px 16px 30px; }
+    }
+    @media (max-width: 650px) {
+      .layout { display: block; }
+      aside { position: static; padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding-bottom: 8px; }
+      nav { display: flex; gap: 4px; overflow-x: auto; }
+      .nav-label, .side-bottom, .site-link { display: none; }
+      nav button { width: auto; flex: 0 0 auto; padding: 9px; }
+      nav button span:last-child { display: none; }
+      header { position: static; flex-wrap: wrap; }
+      .search { width: 100%; }
+      .header-actions { width: 100%; }
+      .header-actions .search { flex: 1; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .page-head { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div class="brand"><span class="brand-icon" aria-hidden="true">✚</span><div><strong>Cabinet Dentaire</strong><small>ESPACE DE GESTION</small></div></div>
+      <div class="nav-label">Gestion du cabinet</div>
+      <nav aria-label="Navigation du tableau de bord">
+        <button class="active" type="button" data-page="dashboard"><span class="nav-icon">▦</span><span>Vue d'ensemble</span></button>
+        <button type="button" data-page="appointments"><span class="nav-icon">▣</span><span>Rendez-vous</span></button>
+        <button type="button" data-page="patients"><span class="nav-icon">♙</span><span>Patients</span></button>
+        <button type="button" data-page="doctors"><span class="nav-icon">⚕</span><span>Médecins</span></button>
+        <button type="button" data-page="services"><span class="nav-icon">✚</span><span>Services et tarifs</span></button>
+        <button type="button" data-page="inventory"><span class="nav-icon">▤</span><span>Pharmacie</span></button>
+        <button type="button" data-page="hours"><span class="nav-icon">◷</span><span>Horaires et congés</span></button>
+        <button type="button" data-page="accounts"><span class="nav-icon">♧</span><span>Comptes</span></button>
+        <button type="button" data-page="settings"><span class="nav-icon">⚙</span><span>Administration</span></button>
+      </nav>
+      <div class="side-bottom"><strong>Mode démonstration</strong><small>Les données affichées sont fictives et ne sont pas sauvegardées.</small></div>
+      <a class="site-link" href="index.html">← Voir le site vitrine</a>
+    </aside>
+    <div class="main-column">
+      <header>
+        <strong id="headerTitle">Vue d'ensemble</strong>
+        <div class="header-actions">
+          <input class="search" id="globalSearch" type="search" placeholder="Rechercher dans cette page…" aria-label="Rechercher dans cette page">
+          <button class="btn" id="logout" type="button">Déconnexion</button>
+        </div>
+      </header>
+      <main>
+        <p class="note">Prototype front-end uniquement. La connexion et les données ne sont pas protégées par un serveur. N'entrez aucune information réelle de patient.</p>
+
+        <section class="page active" id="page-dashboard" aria-labelledby="title-dashboard">
+          <div class="page-head"><div><div class="eyebrow">Tableau de bord</div><h1 id="title-dashboard">Vue d'ensemble</h1><p id="todayLabel"></p></div></div>
+          <div class="stats">
+            <article class="stat"><div class="stat-label">Rendez-vous aujourd'hui</div><div class="stat-number" id="statAppointments">0</div></article>
+            <article class="stat"><div class="stat-label">Patients enregistrés</div><div class="stat-number" id="statPatients">0</div></article>
+            <article class="stat"><div class="stat-label">En attente</div><div class="stat-number" id="statWaiting">0</div></article>
+            <article class="stat"><div class="stat-label">Praticiens</div><div class="stat-number">3</div></article>
+          </div>
+          <section class="panel">
+            <div class="panel-head"><div><h2>Prochains rendez-vous</h2><p>Exemples de démonstration</p></div><button class="btn primary" type="button" data-open-page="appointments">Gérer les rendez-vous</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Heure</th><th>Patient</th><th>Motif</th><th>Praticien</th><th>État</th></tr></thead><tbody id="dashboardAppointments"></tbody></table></div>
+          </section>
+        </section>
+
+        <section class="page" id="page-appointments" aria-labelledby="title-appointments">
+          <div class="page-head"><div><div class="eyebrow">Planning</div><h1 id="title-appointments">Rendez-vous</h1><p>Ajoutez et suivez les rendez-vous de démonstration.</p></div></div>
+          <section class="panel">
+            <div class="panel-head"><div><h2>Nouveau rendez-vous</h2><p>Ne renseignez aucune donnée patient réelle.</p></div></div>
+            <form id="appointmentForm">
+              <div class="form-grid">
+                <div class="field"><label for="appointmentPatient">Nom du patient</label><input id="appointmentPatient" required maxlength="80"></div>
+                <div class="field"><label for="appointmentDate">Date</label><input id="appointmentDate" type="date" required></div>
+                <div class="field"><label for="appointmentTime">Heure</label><input id="appointmentTime" type="time" required></div>
+                <div class="field"><label for="appointmentService">Motif du rendez-vous</label><input id="appointmentService" required maxlength="100" placeholder="Ex. Consultation"></div>
+                <div class="field full"><label for="appointmentDoctor">Praticien</label><select id="appointmentDoctor"><option>Dr. Sarah Kim</option><option>Dr. Mike Johnson</option><option>Dr. Anna Lee</option></select></div>
+              </div>
+              <div class="form-actions"><button class="btn primary" type="submit">Ajouter au planning</button></div>
+              <p class="notice-success" id="appointmentMessage" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><div><h2>Planning</h2><p>Modifiez le statut avec la liste.</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Heure</th><th>Patient</th><th>Motif</th><th>Praticien</th><th>État</th></tr></thead><tbody id="appointmentsTable"></tbody></table></div>
+          </section>
+        </section>
+
+        <section class="page" id="page-patients" aria-labelledby="title-patients">
+          <div class="page-head"><div><div class="eyebrow">Dossiers de démonstration</div><h1 id="title-patients">Patients</h1><p>Coordonnées fictives uniquement; aucun dossier médical n'est stocké.</p></div></div>
+          <section class="panel">
+            <div class="panel-head"><div><h2>Ajouter un patient</h2></div></div>
+            <form id="patientForm">
+              <div class="form-grid">
+                <div class="field"><label for="patientName">Nom complet</label><input id="patientName" required maxlength="80"></div>
+                <div class="field"><label for="patientPhone">Téléphone fictif</label><input id="patientPhone" type="tel" maxlength="24"></div>
+                <div class="field full"><label for="patientEmail">Adresse e-mail fictive</label><input id="patientEmail" type="email" maxlength="120"></div>
+              </div>
+              <div class="form-actions"><button class="btn primary" type="submit">Ajouter le patient</button></div>
+              <p class="notice-success" id="patientMessage" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><div><h2>Liste des patients</h2></div></div>
+            <div class="table-wrap"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>E-mail</th><th></th></tr></thead><tbody id="patientsTable"></tbody></table></div>
+          </section>
+        </section>
+
+        <section class="page" id="page-doctors" aria-labelledby="title-doctors">
+          <div class="page-head"><div><div class="eyebrow">Équipe médicale</div><h1 id="title-doctors">Médecins</h1><p>Équipe fictive pour la démonstration.</p></div></div>
+          <section class="panel"><div class="table-wrap"><table><thead><tr><th>Praticien</th><th>Spécialité</th><th>E-mail</th><th>État</th></tr></thead><tbody>
+            <tr><td>Dr. Sarah Kim</td><td>Chirurgienne-dentiste</td><td>sarah.kim@example.test</td><td><span class="badge">Actif</span></td></tr>
+            <tr><td>Dr. Mike Johnson</td><td>Orthodontiste</td><td>mike.johnson@example.test</td><td><span class="badge">Actif</span></td></tr>
+            <tr><td>Dr. Anna Lee</td><td>Hygiéniste dentaire</td><td>anna.lee@example.test</td><td><span class="badge">Actif</span></td></tr>
+          </tbody></table></div></section>
+        </section>
+
+        <section class="page" id="page-services" aria-labelledby="title-services">
+          <div class="page-head"><div><div class="eyebrow">Soins proposés</div><h1 id="title-services">Services et tarifs</h1><p>Tarifs de démonstration, à confirmer auprès du cabinet.</p></div></div>
+          <section class="panel"><div class="table-wrap"><table><thead><tr><th>Prestation</th><th>Description</th><th>Tarif indicatif</th></tr></thead><tbody>
+            <tr><td>Consultation</td><td>Examen et diagnostic</td><td>23 €</td></tr>
+            <tr><td>Détartrage</td><td>Nettoyage professionnel</td><td>40 €</td></tr>
+            <tr><td>Soin de carie</td><td>Traitement restaurateur</td><td>Sur devis</td></tr>
+            <tr><td>Implant dentaire</td><td>Évaluation et plan de traitement</td><td>Sur devis</td></tr>
+          </tbody></table></div></section>
+        </section>
+
+        <section class="page" id="page-inventory" aria-labelledby="title-inventory">
+          <div class="page-head"><div><div class="eyebrow">Fournitures</div><h1 id="title-inventory">Pharmacie et stock</h1><p>Exemple d'inventaire; ce tableau ne constitue pas un outil de prescription.</p></div></div>
+          <section class="panel"><div class="table-wrap"><table><thead><tr><th>Article</th><th>Catégorie</th><th>Quantité</th><th>État du stock</th></tr></thead><tbody>
+            <tr><td>Gants d'examen</td><td>Protection</td><td>40 boîtes</td><td><span class="badge">Disponible</span></td></tr>
+            <tr><td>Masques chirurgicaux</td><td>Protection</td><td>22 boîtes</td><td><span class="badge">Disponible</span></td></tr>
+            <tr><td>Compresses stériles</td><td>Consommable</td><td>8 paquets</td><td><span class="badge wait">À réapprovisionner</span></td></tr>
+          </tbody></table></div></section>
+        </section>
+
+        <section class="page" id="page-hours" aria-labelledby="title-hours">
+          <div class="page-head"><div><div class="eyebrow">Organisation</div><h1 id="title-hours">Horaires et congés</h1><p>Horaires fictifs, modifiables dans cette session.</p></div></div>
+          <section class="panel"><form id="hoursForm"><div class="table-wrap"><table><thead><tr><th>Jour</th><th>Ouverture</th><th>Fermeture</th><th>Fermé</th></tr></thead><tbody>
+            <tr><td>Lundi</td><td><input aria-label="Ouverture lundi" type="time" value="09:00"></td><td><input aria-label="Fermeture lundi" type="time" value="18:00"></td><td><input aria-label="Fermé lundi" type="checkbox"></td></tr>
+            <tr><td>Mardi</td><td><input aria-label="Ouverture mardi" type="time" value="09:00"></td><td><input aria-label="Fermeture mardi" type="time" value="18:00"></td><td><input aria-label="Fermé mardi" type="checkbox"></td></tr>
+            <tr><td>Mercredi</td><td><input aria-label="Ouverture mercredi" type="time" value="09:00"></td><td><input aria-label="Fermeture mercredi" type="time" value="18:00"></td><td><input aria-label="Fermé mercredi" type="checkbox"></td></tr>
+            <tr><td>Jeudi</td><td><input aria-label="Ouverture jeudi" type="time" value="09:00"></td><td><input aria-label="Fermeture jeudi" type="time" value="18:00"></td><td><input aria-label="Fermé jeudi" type="checkbox"></td></tr>
+            <tr><td>Vendredi</td><td><input aria-label="Ouverture vendredi" type="time" value="09:00"></td><td><input aria-label="Fermeture vendredi" type="time" value="18:00"></td><td><input aria-label="Fermé vendredi" type="checkbox"></td></tr>
+            <tr><td>Samedi</td><td><input aria-label="Ouverture samedi" type="time" value="09:00"></td><td><input aria-label="Fermeture samedi" type="time" value="13:00"></td><td><input aria-label="Fermé samedi" type="checkbox"></td></tr>
+            <tr><td>Dimanche</td><td><input aria-label="Ouverture dimanche" type="time" value="09:00"></td><td><input aria-label="Fermeture dimanche" type="time" value="13:00"></td><td><input aria-label="Fermé dimanche" type="checkbox" checked></td></tr>
+          </tbody></table></div><div class="form-actions"><button class="btn primary" type="submit">Enregistrer pour cette session</button></div><p class="notice-success" id="hoursMessage" aria-live="polite"></p></form></section>
+        </section>
+
+        <section class="page" id="page-accounts" aria-labelledby="title-accounts">
+          <div class="page-head"><div><div class="eyebrow">Accès à l'équipe</div><h1 id="title-accounts">Comptes</h1><p>Liste indicative; aucun compte réel n'est créé.</p></div></div>
+          <section class="panel"><div class="table-wrap"><table><thead><tr><th>Nom</th><th>Rôle</th><th>E-mail</th><th>Accès</th></tr></thead><tbody>
+            <tr><td>Dr. Sarah Kim</td><td>Administratrice</td><td>sarah.kim@example.test</td><td><span class="badge">Actif</span></td></tr>
+            <tr><td>Dr. Mike Johnson</td><td>Praticien</td><td>mike.johnson@example.test</td><td><span class="badge">Actif</span></td></tr>
+            <tr><td>Claire Fontaine</td><td>Assistante</td><td>claire.fontaine@example.test</td><td><span class="badge wait">En congé</span></td></tr>
+          </tbody></table></div></section>
+        </section>
+
+        <section class="page" id="page-settings" aria-labelledby="title-settings">
+          <div class="page-head"><div><div class="eyebrow">Configuration</div><h1 id="title-settings">Administration</h1><p>Informations de présentation pour cette session uniquement.</p></div></div>
+          <section class="panel">
+            <form id="settingsForm">
+              <div class="form-grid">
+                <div class="field"><label for="officeName">Nom du cabinet</label><input id="officeName" value="Cabinet Dentaire"></div>
+                <div class="field"><label for="officePhone">Téléphone</label><input id="officePhone" type="tel" value="+33 1 23 45 67 89"></div>
+                <div class="field full"><label for="officeAddress">Adresse</label><input id="officeAddress" value="12 rue de la Santé, 75014 Paris"></div>
+              </div>
+              <div class="form-actions"><button class="btn primary" type="submit">Enregistrer pour cette session</button></div>
+              <p class="notice-success" id="settingsMessage" aria-live="polite"></p>
+            </form>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    function formatLocalDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return year + '-' + month + '-' + day;
+    }
+
+    const today = formatLocalDate(new Date());
+    const appointments = [
+      { date: today, time: '09:00', patient: 'Maxime Dubois', reason: 'Détartrage', doctor: 'Dr. Sarah Kim', status: 'Confirmé' },
+      { date: today, time: '10:30', patient: 'Léa Martin', reason: 'Consultation', doctor: 'Dr. Mike Johnson', status: 'En attente' },
+      { date: today, time: '14:00', patient: 'Karim Benali', reason: 'Contrôle', doctor: 'Dr. Anna Lee', status: 'Confirmé' }
+    ];
+    const patients = [
+      { name: 'Maxime Dubois', phone: '—', email: 'maxime@example.test' },
+      { name: 'Léa Martin', phone: '—', email: 'lea@example.test' },
+      { name: 'Karim Benali', phone: '—', email: 'karim@example.test' }
+    ];
+    const pages = {
+      dashboard: 'Vue d’ensemble', appointments: 'Rendez-vous', patients: 'Patients',
+      doctors: 'Médecins', services: 'Services et tarifs', inventory: 'Pharmacie et stock',
+      hours: 'Horaires et congés', accounts: 'Comptes', settings: 'Administration'
+    };
+    document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    function textCell(row, value) {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.appendChild(cell);
+      return cell;
+    }
+
+    function renderAppointments() {
+      const table = document.getElementById('appointmentsTable');
+      const dashboardTable = document.getElementById('dashboardAppointments');
+      table.replaceChildren();
+      dashboardTable.replaceChildren();
+      appointments.forEach((appointment, index) => {
+        const row = document.createElement('tr');
+        textCell(row, appointment.date);
+        textCell(row, appointment.time);
+        textCell(row, appointment.patient);
+        textCell(row, appointment.reason);
+        textCell(row, appointment.doctor);
+        const statusCell = document.createElement('td');
+        const select = document.createElement('select');
+        select.className = 'status-select';
+        select.setAttribute('aria-label', 'État du rendez-vous de ' + appointment.patient);
+        ['Confirmé', 'En attente', 'Terminé', 'Annulé'].forEach(status => {
+          const option = document.createElement('option');
+          option.value = status;
+          option.textContent = status;
+          option.selected = status === appointment.status;
+          select.appendChild(option);
+        });
+        select.addEventListener('change', () => {
+          appointments[index].status = select.value;
+          renderAppointments();
+        });
+        statusCell.appendChild(select);
+        row.appendChild(statusCell);
+        table.appendChild(row);
+
+        if (appointment.date === today) {
+          const compact = document.createElement('tr');
+          textCell(compact, appointment.time);
+          textCell(compact, appointment.patient);
+          textCell(compact, appointment.reason);
+          textCell(compact, appointment.doctor);
+          const badgeCell = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = 'badge' + (appointment.status === 'En attente' ? ' wait' : '');
+          badge.textContent = appointment.status;
+          badgeCell.appendChild(badge);
+          compact.appendChild(badgeCell);
+          dashboardTable.appendChild(compact);
+        }
+      });
+      if (!appointments.length) {
+        const row = document.createElement('tr');
+        const cell = textCell(row, 'Aucun rendez-vous pour le moment.');
+        cell.colSpan = 6;
+        table.appendChild(row);
+      }
+      document.getElementById('statAppointments').textContent = appointments.filter(item => item.date === today && item.status !== 'Annulé').length;
+      document.getElementById('statWaiting').textContent = appointments.filter(item => item.status === 'En attente').length;
+    }
+
+    function renderPatients() {
+      const table = document.getElementById('patientsTable');
+      table.replaceChildren();
+      patients.forEach((patient, index) => {
+        const row = document.createElement('tr');
+        textCell(row, patient.name);
+        textCell(row, patient.phone || '—');
+        textCell(row, patient.email || '—');
+        const actionCell = document.createElement('td');
+        const remove = document.createElement('button');
+        remove.className = 'btn danger';
+        remove.type = 'button';
+        remove.textContent = 'Retirer';
+        remove.setAttribute('aria-label', 'Retirer ' + patient.name);
+        remove.addEventListener('click', () => {
+          patients.splice(index, 1);
+          renderPatients();
+        });
+        actionCell.appendChild(remove);
+        row.appendChild(actionCell);
+        table.appendChild(row);
+      });
+      document.getElementById('statPatients').textContent = patients.length;
+    }
+
+    function showPage(name) {
+      document.querySelectorAll('.page').forEach(section => section.classList.toggle('active', section.id === 'page-' + name));
+      document.querySelectorAll('[data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === name));
+      document.getElementById('headerTitle').textContent = pages[name];
+      document.getElementById('globalSearch').value = '';
+      filterCurrentPage('');
+    }
+
+    function filterCurrentPage(query) {
+      const active = document.querySelector('.page.active');
+      if (!active) return;
+      const normalized = query.trim().toLocaleLowerCase('fr');
+      active.querySelectorAll('tbody tr').forEach(row => {
+        row.hidden = normalized !== '' && !row.textContent.toLocaleLowerCase('fr').includes(normalized);
+      });
+    }
+
+    document.querySelectorAll('[data-page]').forEach(button => button.addEventListener('click', () => showPage(button.dataset.page)));
+    document.querySelectorAll('[data-open-page]').forEach(button => button.addEventListener('click', () => showPage(button.dataset.openPage)));
+    document.getElementById('globalSearch').addEventListener('input', event => filterCurrentPage(event.target.value));
+    document.getElementById('logout').addEventListener('click', () => {
+      sessionStorage.removeItem('cabinet-demo-session');
+      window.location.assign('connexion.html');
+    });
+    document.getElementById('appointmentForm').addEventListener('submit', event => {
+      event.preventDefault();
+      appointments.push({
+        date: document.getElementById('appointmentDate').value,
+        time: document.getElementById('appointmentTime').value,
+        patient: document.getElementById('appointmentPatient').value.trim(),
+        reason: document.getElementById('appointmentService').value.trim(),
+        doctor: document.getElementById('appointmentDoctor').value,
+        status: 'En attente'
+      });
+      event.currentTarget.reset();
+      document.getElementById('appointmentMessage').textContent = 'Rendez-vous ajouté à la démonstration.';
+      renderAppointments();
+    });
+    document.getElementById('patientForm').addEventListener('submit', event => {
+      event.preventDefault();
+      patients.push({
+        name: document.getElementById('patientName').value.trim(),
+        phone: document.getElementById('patientPhone').value.trim(),
+        email: document.getElementById('patientEmail').value.trim()
+      });
+      event.currentTarget.reset();
+      document.getElementById('patientMessage').textContent = 'Patient fictif ajouté à cette session.';
+      renderPatients();
+    });
+    document.getElementById('hoursForm').addEventListener('submit', event => {
+      event.preventDefault();
+      document.getElementById('hoursMessage').textContent = 'Horaires conservés pour cette session de démonstration.';
+    });
+    document.getElementById('settingsForm').addEventListener('submit', event => {
+      event.preventDefault();
+      document.getElementById('settingsMessage').textContent = 'Modifications appliquées à cette session de démonstration.';
+    });
+    renderAppointments();
+    renderPatients();
+  </script>
+</body>
+</html>

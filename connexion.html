@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Accès à l'espace de démonstration du cabinet dentaire.">
+  <title>Connexion | Cabinet dentaire</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, "Segoe UI", Arial, sans-serif; color: #1f2937; background: #f6f8fb; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    .card { width: min(100%, 410px); padding: 32px; border: 1px solid #e6e9f0; border-radius: 18px; background: #fff; box-shadow: 0 18px 44px #0f172a18; }
+    .brand { display: grid; justify-items: center; gap: 8px; margin-bottom: 24px; }
+    .logo { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 14px; color: #fff; background: #1d6ef5; font-size: 25px; }
+    .brand b { font-size: 14px; }
+    h1 { margin: 0; text-align: center; font-size: 21px; }
+    .intro { margin: 7px 0 22px; color: #6b7280; text-align: center; font-size: 13px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 20px; border-radius: 10px; background: #f3f4f6; }
+    .tabs button { padding: 9px; border: 0; border-radius: 8px; background: transparent; color: #4b5563; cursor: pointer; font: inherit; font-size: 13px; }
+    .tabs button[aria-selected="true"] { background: white; color: #111827; box-shadow: 0 1px 3px #00000014; font-weight: 600; }
+    .field { display: grid; gap: 6px; margin-bottom: 14px; }
+    label { font-size: 12px; font-weight: 600; }
+    input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 9px; font: inherit; }
+    input:focus { outline: 3px solid #1d6ef522; border-color: #1d6ef5; }
+    .message { min-height: 18px; margin: 4px 0 12px; color: #b91c1c; font-size: 12px; }
+    .submit { width: 100%; min-height: 46px; border: 0; border-radius: 11px; background: #111827; color: white; cursor: pointer; font: inherit; font-weight: 600; }
+    .submit:hover { background: #273449; }
+    .notice { margin: 18px 0 0; padding: 10px 12px; border-radius: 9px; background: #fff7ed; color: #9a3412; font-size: 11px; line-height: 1.5; }
+    .back { display: block; margin-top: 16px; color: #1d6ef5; text-align: center; text-decoration: none; font-size: 12px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand"><div class="logo" aria-hidden="true">✚</div><b>ESPACE CABINET</b></div>
+    <h1 id="formTitle">Bon retour</h1>
+    <p class="intro">Connectez-vous à l'espace de gestion du cabinet.</p>
+    <div class="tabs" role="tablist" aria-label="Type d'accès">
+      <button id="loginTab" type="button" role="tab" aria-selected="true">Connexion</button>
+      <button id="registerTab" type="button" role="tab" aria-selected="false">Créer un compte</button>
+    </div>
+    <form id="accessForm" novalidate>
+      <div class="field" id="nameField" hidden>
+        <label for="fullName">Nom complet</label>
+        <input id="fullName" autocomplete="name" placeholder="Prénom et nom">
+      </div>
+      <div class="field">
+        <label for="email">Adresse e-mail</label>
+        <input id="email" type="email" autocomplete="username" required placeholder="nom@cabinet.fr">
+      </div>
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="field" id="confirmField" hidden>
+        <label for="confirmPassword">Confirmer le mot de passe</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password">
+      </div>
+      <p class="message" id="message" role="alert" aria-live="polite"></p>
+      <button class="submit" id="submitButton" type="submit">Se connecter</button>
+    </form>
+    <p class="notice">Prototype de démonstration : cette page ne vérifie pas les identifiants côté serveur. N'utilisez pas de vrai mot de passe ni de donnée patient.</p>
+    <a class="back" href="index.html">← Retour au site vitrine</a>
+  </main>
+  <script>
+    const form = document.getElementById('accessForm');
+    const loginTab = document.getElementById('loginTab');
+    const registerTab = document.getElementById('registerTab');
+    const isRegistration = () => registerTab.getAttribute('aria-selected') === 'true';
+
+    function setMode(register) {
+      loginTab.setAttribute('aria-selected', String(!register));
+      registerTab.setAttribute('aria-selected', String(register));
+      document.getElementById('nameField').hidden = !register;
+      document.getElementById('confirmField').hidden = !register;
+      document.getElementById('formTitle').textContent = register ? 'Créer un compte' : 'Bon retour';
+      document.getElementById('submitButton').textContent = register ? 'Créer mon compte de démonstration' : 'Se connecter';
+      document.getElementById('message').textContent = '';
+    }
+
+    loginTab.addEventListener('click', () => setMode(false));
+    registerTab.addEventListener('click', () => setMode(true));
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const message = document.getElementById('message');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        message.textContent = 'Saisissez une adresse e-mail valide.';
+        return;
+      }
+      if (!password) {
+        message.textContent = 'Saisissez un mot de passe.';
+        return;
+      }
+      if (isRegistration()) {
+        const name = document.getElementById('fullName').value.trim();
+        const confirmation = document.getElementById('confirmPassword').value;
+        if (!name || password.length < 8 || password !== confirmation) {
+          message.textContent = !name ? 'Le nom complet est obligatoire.' :
+            password.length < 8 ? 'Le mot de passe de démonstration doit contenir au moins 8 caractères.' :
+              'Les mots de passe ne correspondent pas.';
+          return;
+        }
+      }
+      sessionStorage.setItem('cabinet-demo-session', '1');
+      window.location.assign('cabinet_dentaire.html');
+    });
+  </script>
+</body>
+</html>
